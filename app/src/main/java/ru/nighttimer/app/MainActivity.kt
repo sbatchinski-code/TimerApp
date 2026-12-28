@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -45,7 +46,7 @@ fun formatMs(ms: Long): String {
 
 fun resolveRingtoneName(context: Context, uri: Uri?): String {
     return try {
-        val ring = if (uri != null) RingtoneManager(context).getRingtone(uri) else null
+        val ring = if (uri != null) RingtoneManager.getRingtone(context, uri) else null
         ring?.getTitle(context) ?: "Системный сигнал по умолчанию"
     } catch (e: Exception) {
         "Системный сигнал по умолчанию"
@@ -73,7 +74,6 @@ fun TimerScreen() {
         mutableStateOf(resolveRingtoneName(context, prefs.getString("ringtone", null)?.let(Uri::parse)))
     }
 
-    // Получение состояния таймера от сервиса
     DisposableEffect(Unit) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
@@ -88,7 +88,6 @@ fun TimerScreen() {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    // Обновление разрешения на поверхостное окно при возврате в приложение
     var canDraw by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -99,7 +98,6 @@ fun TimerScreen() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Разрешение на уведомления (Android 13+)
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -112,7 +110,6 @@ fun TimerScreen() {
         }
     }
 
-    // ── Выбор сигнала из звуков телефона ──
     val ringtonePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -139,7 +136,6 @@ fun TimerScreen() {
         ContextCompat.startForegroundService(context, intent)
     }
 
-    // ── Интерфейс приложения ──
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -160,7 +156,6 @@ fun TimerScreen() {
             modifier = Modifier.padding(top = 16.dp)
         )
 
-        // Циферблат
         Card(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
@@ -193,7 +188,6 @@ fun TimerScreen() {
             }
         }
 
-        // Настройка времени (доступна когда таймер остановлен)
         if (state == TimerService.STATE_IDLE) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -226,7 +220,6 @@ fun TimerScreen() {
             }
         }
 
-        // Выбор мелодии и разрешение поверхостного окна
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = {
@@ -252,51 +245,4 @@ fun TimerScreen() {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Разрешить плавающее окно", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
 
-        // Кнопки управления
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-        ) {
-            if (state != TimerService.STATE_RUNNING) {
-                Button(
-                    onClick = {
-                        if (hours > 0 || minutes > 0) sendServiceAction(TimerService.ACTION_START)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
-                    modifier = Modifier.weight(1f).height(54.dp)
-                ) {
-                    Text(
-                        text = if (state == TimerService.STATE_PAUSED) "Продолжить" else "Старт",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
-                }
-            } else {
-                Button(
-                    onClick = { sendServiceAction(TimerService.ACTION_PAUSE) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAB308)),
-                    modifier = Modifier.weight(1f).height(54.dp)
-                ) {
-                    Text("Пауза", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                }
-            }
-
-            if (state != TimerService.STATE_IDLE) {
-                Button(
-                    onClick = { sendServiceAction(TimerService.ACTION_STOP) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                    modifier = Modifier.weight(1f).height(54.dp)
-                ) {
-                    Text("Стоп", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                }
-            }
-        }
-    }
-}
