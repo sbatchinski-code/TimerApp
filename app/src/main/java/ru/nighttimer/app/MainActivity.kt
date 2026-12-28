@@ -135,7 +135,6 @@ fun TimerScreen() {
         }
         ContextCompat.startForegroundService(context, intent)
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -245,4 +244,52 @@ fun TimerScreen() {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                     modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Разрешить плавающее окно", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+        ) {
+            if (state != TimerService.STATE_RUNNING) {
+                Button(
+                    onClick = {
+                        if (hours > 0 || minutes > 0) sendServiceAction(TimerService.ACTION_START)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
+                    modifier = Modifier.weight(1f).height(54.dp)
+                ) {
+                    Text(
+                        text = if (state == TimerService.STATE_PAUSED) "Продолжить" else "Старт",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
+            } else {
+                Button(
+                    onClick = { sendServiceAction(TimerService.ACTION_PAUSE) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAB308)),
+                    modifier = Modifier.weight(1f).height(54.dp)
+                ) {
+                    Text("Пауза", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                }
+            }
+
+            if (state != TimerService.STATE_IDLE) {
+                Button(
+                    onClick = { sendServiceAction(TimerService.ACTION_STOP) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                    modifier = Modifier.weight(1f).height(54.dp)
+                ) {
+                    Text("Стоп", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+        }
+    }
+}
+
 
